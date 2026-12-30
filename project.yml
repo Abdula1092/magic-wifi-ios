@@ -1,1 +1,27 @@
+name: MagicWiFi
+options:
+  bundleIdPrefix: com.magic
+  deploymentTarget:
+    iOS: "16.0"
 
+targets:
+  MagicWiFi:
+    type: application
+    platform: iOS
+    sources:
+      - path: MagicWiFi
+        excludes:
+          - Info.plist
+      - path: MagicWiFi/index.html
+        buildPhase: resources
+    info:
+      path: MagicWiFi/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.magic.wifiapp
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_IDENTITY: ""
