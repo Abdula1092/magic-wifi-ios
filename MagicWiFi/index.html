@@ -1,1 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Magic">
+<meta name="theme-color" id="themeColor" content="#000000">
+<title>Magic Wi-Fi</title>
+<style>
+  :root {
+    --bg-light: #F2F2F7;
+    --bg-card: #FFFFFF;
+    --label: #000000;
+    --gray: #8E8E93;
+    --separator: rgba(60,60,67,.29);
+    --blue: #0088FF;
+    --green: #34C759;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body { height: 100vh; }
+  html { background: #000; overscroll-behavior: none; }
+  body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif; overflow: hidden; overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
+  button { font-family: inherit; color: inherit; }
+  ::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
+  #home { position: fixed; inset: 0; overflow-y: auto; background: #121212; z-index: 40; padding: 18px 16px 40px; display: none; }
+  #home.show { display: block; }
+  #home h1 { font-size: 24px; font-weight: 800; color: #00e676; text-align: center; }
+  #home .sub { color: #8fa3b8; font-size: 12px; text-align: center; margin: 4px 0 16px; }
+  .card { background: #1c1c1c; border: 1px solid #333; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .lbl { color: #8fa3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .btline { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #d7e1ec; margin-bottom: 10px; }
+  .dot { width: 10px; height: 10px; border-radius: 5px; background: #f2c94c; flex: none; }
+  .dot.ok { background: #39d98a; }
+  .dot.err { background: #ff5c5c; }
+  .btn { display: block; width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; text-align: center; font-size: 15px; font-weight: 700; border: 1px solid #444; background: #222; color: #ddd; margin-bottom: 8px; cursor: pointer; }
+  .btn.blue { background: #0288d1; border-color: #29b6f6; color: #fff; }
+  .btn.red { background: #5c1010; border-color: #d50000; color: #ff8a80; }
+  .btn.green { background: #00c853; border-color: #00e676; color: #04220f; font-weight: 900; font-size: 17px; letter-spacing: .05em; }
+  .row { display: flex; gap: 8px; }
+  .row .btn { flex: 1; margin-bottom: 0; }
+  .btn.act { background: #0288d1; border-color: #29b6f6; color: #fff; }
+  #prev { height: 200px; border-radius: 10px; background: #000 center/cover no-repeat; border: 1px solid #333; margin-bottom: 10px; position: relative; overflow: hidden; }
+  #prev .t { position: absolute; top: 14px; left: 0; right: 0; text-align: center; color: #fff; font-size: 34px; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  #prev .d { position: absolute; top: 56px; left: 0; right: 0; text-align: center; color: #fff; font-size: 12px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  #prev .h { position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.75); font-size: 11px; }
+  .hint { color: #5f6b7a; font-size: 11px; line-height: 16px; margin-top: 8px; }
+
+  #lock { position: fixed; inset: 0; z-index: 20; display: none; }
+  #lock.show { display: block; }
+  #bg { position: absolute; inset: 0; background: #000 center/cover no-repeat; z-index: 0; }
+  #shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.18) 40%, rgba(0,0,0,.55)); z-index: 1; pointer-events: none; }
+  #lockInner { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; align-items: center; padding-top: max(10px, env(safe-area-inset-top)); }
+  #lockInner.shake { animation: shake .4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+  #clockWrap { margin-top: 62px; display: flex; flex-direction: column; align-items: center; }
+  #clock { font-size: 82px; font-weight: 600; letter-spacing: 2px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  #date { font-size: 19px; font-weight: 600; margin-top: 4px; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  #lockHint { color: rgba(255,255,255,.88); font-size: 16px; margin-top: 44px; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  #cells { display: flex; gap: 16px; margin-top: 18px; }
+  .cell { width: 13px; height: 13px; border-radius: 7px; border: 1.5px solid rgba(255,255,255,.85); background: transparent; }
+  .cell.on { background: #fff; }
+
+  #pinPad { display: none; margin-top: 26px; grid-template-columns: repeat(3, 76px); column-gap: 22px; row-gap: 18px; justify-items: center; }
+  #lock.entering #pinPad { display: grid; }
+  #lock.entering #clockWrap { display: none; }
+  #lock.entering #lockHint { margin-top: 120px; }
+  .padKey { width: 76px; height: 76px; border-radius: 50%; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; cursor: pointer; }
+  .padKey:active { background: rgba(255,255,255,.38); }
+  .padKey .pn { font-size: 34px; font-weight: 400; line-height: 1; letter-spacing: 0; }
+  .padKey .pn.solo { font-size: 34px; font-weight: 400; line-height: 1; margin-top: 0; }
+  .padKey .pl { font-size: 8px; letter-spacing: 1.4px; line-height: 1.15; opacity: .62; margin-top: 2px; }
+  .padKey .pl.hidden { visibility: hidden; }
+  .padGhost { width: 76px; height: 76px; }
+  #padBottom { position: absolute; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); display: none; justify-content: space-between; padding: 0 36px; font-size: 17px; color: #fff; }
+  #lock.entering #padBottom { display: flex; }
+  #lockCancel { background: none; border: none; color: #fff; font-size: 17px; cursor: pointer; }
+
+  #fakewifi { position: fixed; inset: 0; background: var(--bg-light); color: var(--label); z-index: 35; display: none; overflow-y: auto; padding-bottom: max(40px, env(safe-area-inset-bottom)); -webkit-font-smoothing: antialiased; }
+  #fakewifi.show { display: block; }
+  .wifi-nav { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; padding-top: env(safe-area-inset-top); height: 44px; box-sizing: content-box; background: var(--bg-light); border-bottom: .5px solid var(--separator); }
+  .wifi-back { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--blue); line-height: 1; padding-bottom: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.10); }
+  .wifi-navtitle { font-size: 17px; font-weight: 600; letter-spacing: -.4px; }
+  .wifi-edit { background: rgba(255,255,255,.92); border-radius: 18px; padding: 7px 14px; font-size: 15px; font-weight: 600; color: var(--label); box-shadow: 0 1px 3px rgba(0,0,0,.10); }
+  .wifi-card { background: var(--bg-card); border-radius: 12px; margin: 18px 16px; overflow: hidden; }
+  .wifi-card-top { display: flex; gap: 12px; padding: 14px 16px 10px; }
+  .wifi-ic { width: 30px; height: 30px; border-radius: 7px; background: var(--blue); display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px; }
+  .wifi-ic svg { width: 21px; height: 15.3px; display: block; }
+  .wifi-h { font-size: 20px; font-weight: 600; letter-spacing: -.45px; line-height: 25px; }
+  .wifi-desc { font-size: 13px; line-height: 18px; color: var(--gray); margin-top: 4px; letter-spacing: -.08px; }
+  .wifi-link { color: var(--blue); }
+  .wifi-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; font-size: 17px; letter-spacing: -.4px; min-height: 44px; }
+  .wifi-card-top + .wifi-row { border-top: .5px solid var(--separator); }
+  .switch { width: 51px; height: 31px; border-radius: 16px; background: #E5E5EA; position: relative; flex: none; }
+  .switch.on { background: var(--green); }
+  .switch i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+  .switch.on i { left: 22px; }
+  .wifi-section { font-size: 13px; color: var(--gray); margin: 0 32px 8px; display: flex; align-items: center; gap: 8px; letter-spacing: -.08px; }
+  .wifi-spinner { width: 14px; height: 14px; border: 2px solid #C7C7CC; border-top-color: var(--gray); border-radius: 50%; display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .wifi-group { background: var(--bg-card); border-radius: 12px; margin: 0 16px 18px; overflow: hidden; }
+  .wifi-group:empty { display: none; }
+  .net { position: relative; display: flex; align-items: center; min-height: 52px; padding: 0 12px 0 16px; font-size: 17px; letter-spacing: -.4px; }
+  .net + .net::before { content: ""; position: absolute; left: 16px; right: 0; top: 0; height: .5px; background: var(--separator); }
+  .net-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 8px; }
+  .net-ic { display: flex; align-items: center; gap: 10px; flex: none; }
+  .net-lock, .net-sig { display: flex; align-items: center; }
+  .net-lock svg { width: 16px; height: 19px; display: block; }
+  .net-sig svg { width: 19px; height: 13.9px; display: block; }
+  .net-info { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--blue); color: var(--blue); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .wifi-footnote { font-size: 13px; color: var(--gray); margin: 0 32px 18px; line-height: 18px; letter-spacing: -.08px; }
+
+  #wflash { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; background: #000; }
+  #wflash.flicker { animation: screenFlicker .45s linear infinite; }
+  @keyframes screenFlicker {
+    0%   { opacity: 0;   background: #000; }
+    8%   { opacity: .92; background: #000; }
+    16%  { opacity: 0;   background: #000; }
+    24%  { opacity: .92; background: #fff; }
+    32%  { opacity: 0;   background: #fff; }
+    40%  { opacity: .92; background: #000; }
+    48%  { opacity: 0;   background: #000; }
+    56%  { opacity: .92; background: #fff; }
+    64%  { opacity: 0;   background: #fff; }
+    100% { opacity: 0;   background: #fff; }
+  }
+  #toast { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; color: #bbb; font-size: 12px; z-index: 70; display: none; }
+</style>
+</head>
+<body>
+
+<div id="home" class="show">
+  <h1>Magic Wi‑Fi</h1>
+  <div class="sub">BLE-канал · локскрин и код-пароль</div>
+
+  <div class="card">
+    <div class="lbl">Плата</div>
+    <div class="btline"><span id="btdot" class="dot"></span><span id="bttext">Не подключено</span></div>
+    <div class="row">
+      <button class="btn blue" id="btnConnect">Подключить плату</button>
+      <button class="btn" id="btnStop">СТОП эфира</button>
+    </div>
+    <div class="hint" id="btHint"></div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Предпросмотр экрана блокировки</div>
+    <div id="prev">
+      <div class="t" id="prevTime">--:--</div>
+      <div class="d" id="prevDate">…</div>
+      <div class="h">Введите код-пароль</div>
+    </div>
+    <div class="lbl">Фон (заставка)</div>
+    <input type="file" id="bgFile" accept="image/*" style="width:100%;color:#ccc;font-size:14px;margin-bottom:8px;">
+    <button class="btn red" id="btnBgClear">Убрать фон (чёрный)</button>
+    <div class="hint">Картинка сжимается до 1170 px и хранится в этом приложении.</div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Пауза перед штормом</div>
+    <div class="row">
+      <button class="btn delayBtn" data-d="5">5 сек</button>
+      <button class="btn delayBtn" data-d="10">10 сек</button>
+      <button class="btn delayBtn" data-d="15">15 сек</button>
+    </div>
+  </div>
+
+  <button class="btn green" id="btnLock">ВКЛЮЧИТЬ РЕЖИМ</button>
+
+  <div class="card">
+    <div class="lbl">Код-пароль: 6 цифр</div>
+    <div class="hint">
+      Первые три — карта: 1-я цифра масть (1♠ 2♥ 3♣ 4♦), 2-я и 3-я номинал (A=01 … K=13). Последние три — любые.
+    </div>
+  </div>
+</div>
+
+<div id="lock">
+  <div id="bg"></div>
+  <div id="shade"></div>
+  <div id="lockInner">
+    <div id="clockWrap">
+      <div id="clock">--:--</div>
+      <div id="date">…</div>
+    </div>
+    <div id="lockHint">Введите код-пароль</div>
+    <div id="cells">
+      <div class="cell" id="c0"></div><div class="cell" id="c1"></div><div class="cell" id="c2"></div>
+      <div class="cell" id="c3"></div><div class="cell" id="c4"></div><div class="cell" id="c5"></div>
+    </div>
+    <div id="pinPad">
+      <button class="padKey" data-d="1"><span class="pn">1</span><span class="pl hidden">&nbsp;</span><span class="pl hidden">&nbsp;</span></button>
+      <button class="padKey" data-d="2"><span class="pn">2</span><span class="pl">АБВГ</span><span class="pl">ABC</span></button>
+      <button class="padKey" data-d="3"><span class="pn">3</span><span class="pl">ДЕЖЗ</span><span class="pl">DEF</span></button>
+      <button class="padKey" data-d="4"><span class="pn">4</span><span class="pl">ИЙКЛ</span><span class="pl">GHI</span></button>
+      <button class="padKey" data-d="5"><span class="pn">5</span><span class="pl">МНОП</span><span class="pl">JKL</span></button>
+      <button class="padKey" data-d="6"><span class="pn">6</span><span class="pl">РСТУ</span><span class="pl">MNO</span></button>
+      <button class="padKey" data-d="7"><span class="pn">7</span><span class="pl">ФХЦЧ</span><span class="pl">PQRS</span></button>
+      <button class="padKey" data-d="8"><span class="pn">8</span><span class="pl">ШЩЪЫ</span><span class="pl">TUV</span></button>
+      <button class="padKey" data-d="9"><span class="pn">9</span><span class="pl">ЬЭЮЯ</span><span class="pl">WXYZ</span></button>
+      <span class="padGhost"></span>
+      <button class="padKey" data-d="0"><span class="pn solo">0</span></button>
+      <span class="padGhost"></span>
+    </div>
+    <div id="padBottom">
+      <span>SOS</span>
+      <button id="lockCancel">Отменить</button>
+    </div>
+  </div>
+</div>
+
+<div id="fakewifi">
+  <div class="wifi-nav">
+    <div class="wifi-back">‹</div>
+    <div class="wifi-navtitle">Wi‑Fi</div>
+    <div class="wifi-edit">Изменить</div>
+  </div>
+  <div class="wifi-card">
+    <div class="wifi-card-top">
+      <div class="wifi-ic">
+        <svg viewBox="0 0 512 374" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="translate(0,374) scale(0.1,-0.1)" fill="#ffffff" stroke="none"><path d="M2250 3416 c-658 -78 -1228 -327 -1681 -737 -112 -102 -144 -158 -144 -254 1 -83 24 -141 81 -205 52 -57 103 -80 184 -80 88 0 157 34 285 141 356 300 740 472 1215 546 163 25 577 25 740 0 272 -43 501 -114 730 -228 168 -83 354 -203 465 -299 172 -149 266 -185 387 -148 91 27 176 141 185 248 11 119 -40 197 -237 362 -387 325 -914 554 -1475 640 -170 26 -567 33 -735 14z"/><path d="M2370 2298 c-133 -12 -315 -51 -445 -94 -301 -99 -641 -316 -706 -451 -64 -133 11 -317 159 -390 108 -53 219 -30 352 72 147 113 349 210 537 257 77 20 114 23 293 23 179 0 216 -3 293 -23 187 -47 390 -144 534 -255 92 -70 138 -90 224 -95 61 -3 85 0 120 15 166 74 243 273 161 416 -52 89 -253 235 -462 336 -331 159 -695 224 -1060 189z"/><path d="M2421 1169 c-197 -39 -393 -154 -446 -264 -26 -53 -27 -59 -16 -108 14 -63 48 -108 161 -213 176 -165 222 -202 287 -235 61 -30 77 -33 153 -34 76 0 92 3 150 32 94 46 398 320 436 393 11 21 18 57 18 92 1 47 -4 63 -29 99 -63 90 -239 191 -395 229 -90 21 -236 25 -319 9z"/></g></svg>
+      </div>
+      <div class="wifi-card-info">
+        <div class="wifi-h">Wi‑Fi</div>
+        <div class="wifi-desc">Подключайтесь к сетям Wi‑Fi, просматривайте доступные сети и управляйте настройками подключения. <span class="wifi-link">Подробнее…</span></div>
+      </div>
+    </div>
+    <div class="wifi-row"><span>Wi‑Fi</span><span class="switch on"><i></i></span></div>
+  </div>
+  <div class="wifi-section" id="knownSec" style="display:none;">Известная сеть</div>
+  <div class="wifi-group" id="knownList" style="display:none;"></div>
+  <div class="wifi-section">Другие сети <span class="wifi-spinner" id="fwSpin"></span></div>
+  <div id="fw-list" class="wifi-group"></div>
+</div>
+
+<div id="tplLock" hidden>
+<svg viewBox="0 0 431 512" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="translate(0,512) scale(0.1,-0.1)" fill="#000000" stroke="none"><path d="M2026 4750 c-176 -20 -359 -84 -497 -175 -102 -67 -252 -222 -312 -321 -91 -153 -148 -316 -177 -505 -6 -41 -14 -235 -17 -431 l-6 -357 -51 -12 c-117 -27 -218 -104 -271 -208 -62 -123 -60 -88 -60 -1076 0 -841 1 -904 18 -964 48 -170 137 -265 292 -314 l70 -22 1140 0 c1078 0 1143 1 1200 18 162 50 248 139 302 312 17 56 18 115 18 965 0 972 1 954 -52 1067 -51 109 -178 209 -292 228 l-41 7 0 308 c0 342 -9 466 -45 617 -55 232 -141 389 -300 548 -121 121 -214 183 -358 241 -158 62 -390 93 -561 74z m274 -344 c358 -65 592 -341 630 -744 5 -59 10 -239 10 -399 l0 -293 -780 0 -780 0 0 349 c0 385 7 458 60 602 78 213 242 379 452 455 114 42 277 53 408 30z"/></g></svg>
+</div>
+<div id="tplWifi" hidden>
+<svg viewBox="0 0 512 374" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="translate(0,374) scale(0.1,-0.1)" fill="#000000" stroke="none"><path d="M2250 3416 c-658 -78 -1228 -327 -1681 -737 -112 -102 -144 -158 -144 -254 1 -83 24 -141 81 -205 52 -57 103 -80 184 -80 88 0 157 34 285 141 356 300 740 472 1215 546 163 25 577 25 740 0 272 -43 501 -114 730 -228 168 -83 354 -203 465 -299 172 -149 266 -185 387 -148 91 27 176 141 185 248 11 119 -40 197 -237 362 -387 325 -914 554 -1475 640 -170 26 -567 33 -735 14z"/><path d="M2370 2298 c-133 -12 -315 -51 -445 -94 -301 -99 -641 -316 -706 -451 -64 -133 11 -317 159 -390 108 -53 219 -30 352 72 147 113 349 210 537 257 77 20 114 23 293 23 179 0 216 -3 293 -23 187 -47 390 -144 534 -255 92 -70 138 -90 224 -95 61 -3 85 0 120 15 166 74 243 273 161 416 -52 89 -253 235 -462 336 -331 159 -695 224 -1060 189z"/><path d="M2421 1169 c-197 -39 -393 -154 -446 -264 -26 -53 -27 -59 -16 -108 14 -63 48 -108 161 -213 176 -165 222 -202 287 -235 61 -30 77 -33 153 -34 76 0 92 3 150 32 94 46 398 320 436 393 11 21 18 57 18 92 1 47 -4 63 -29 99 -63 90 -239 191 -395 229 -90 21 -236 25 -319 9z"/></g></svg>
+</div>
+<div id="wflash"></div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var FOCUS_INTRO_DELAY_MS = 5000;
+  var OTHER_TOTAL = 15;
+  var FALLBACK_NAMES = ["MTS_Home","TP-Link_D8D5","Beeline_5G","Rostelecom-2G","MGTS_2101","Keenetic-1234","MegaFon_Home","DIR-300","TP-LINK_2F4A","ASUS_RT","ZTE_5G","D-Link_4A21","Mikrotik_HOME","Home_Network","WiFi-Dom"];
+
+  var themeMeta = $("themeColor");
+  function setChrome(light) {
+    var c = light ? "#F2F2F7" : "#000000";
+    if (themeMeta) themeMeta.setAttribute("content", c);
+    document.documentElement.style.background = c;
+    document.body.style.background = c;
+  }
+
+  var store = {
+    get: function (k) { try { var v = localStorage.getItem(k); return v === null ? "" : v; } catch (e) { return ""; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  var toastEl = $("toast"), toastTimer = null;
+  function toast(text, ms) {
+    if (!toastEl) return;
+    toastEl.textContent = text;
+    toastEl.style.display = "block";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.style.display = "none"; }, ms || 2200);
+  }
+
+  var MON = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  var WD = ["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
+  function tick() {
+    var d = new Date();
+    var hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    var line = WD[d.getDay()] + ", " + d.getDate() + " " + MON[d.getMonth()];
+    $("clock").textContent = hm; $("date").textContent = line;
+    $("prevTime").textContent = hm; $("prevDate").textContent = line;
+  }
+  tick(); setInterval(tick, 1000);
+
+  var SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+  var RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+  var TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+  var nativeBle = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.magicBle);
+  var nativeReady = false;
+  var btDevice = null, btChar = null, txChar = null, lastNeighbors = [];
+
+  function setBt(text, cls) {
+    $("bttext").textContent = text;
+    $("btdot").className = "dot" + (cls ? " " + cls : "");
+  }
+
+  function isBleReady() { return nativeBle ? nativeReady : !!btChar; }
+
+  function handleTxText(text) {
+    if (text && text.indexOf("S|") === 0) {
+      lastNeighbors = text.split("\n").slice(1).filter(function (s) { return s.length > 0; });
+    }
+  }
+
+  window.MagicBLE = {
+    onEvent: function (ev, payload) {
+      if (ev === "ready" || ev === "connected") {
+        nativeReady = true;
+        setBt("Подключено: " + (payload || "MagicWiFi"), "ok");
+        sendCmd("S").catch(function () {});
+      } else if (ev === "disconnected") {
+        nativeReady = false;
+        setBt("Плата отключена", "err");
+      } else if (ev === "tx") {
+        handleTxText(payload);
+      }
+    }
+  };
+
+  function refreshBtHint() {
+    $("btHint").innerHTML = nativeBle
+      ? "Нативный мост CoreBluetooth активен."
+      : "Режим браузера: для iPhone нужна сборка через Xcode/GitHub Actions.";
+  }
+
+  function connectBoard() {
+    refreshBtHint();
+    if (nativeBle) {
+      setBt("Поиск платы…", "");
+      window.webkit.messageHandlers.magicBle.postMessage({ type: "connect" });
+      return;
+    }
+    if (!navigator.bluetooth || !navigator.bluetooth.requestDevice) {
+      toast("Нет Bluetooth-моста", 3000); return;
+    }
+    setBt("Поиск платы…", "");
+    navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "MagicWiFi" }], optionalServices: [SERVICE_UUID] })
+      .then(function (d) { btDevice = d; return d.gatt.connect(); })
+      .then(function (s) { return s.getPrimaryService(SERVICE_UUID); })
+      .then(function (svc) {
+        return Promise.all([svc.getCharacteristic(RX_UUID), svc.getCharacteristic(TX_UUID)]);
+      })
+      .then(function (chars) {
+        btChar = chars[0]; txChar = chars[1];
+        txChar.addEventListener("characteristicvaluechanged", function (ev) {
+          handleTxText(new TextDecoder().decode(ev.target.value));
+        });
+        txChar.startNotifications().catch(function () {});
+        setBt("Подключено: " + (btDevice.name || "MagicWiFi"), "ok");
+        sendCmd("S").catch(function () {});
+      })
+      .catch(function () { setBt("Не подключено", "err"); });
+  }
+
+  function sendCmd(text) {
+    if (nativeBle) {
+      if (!nativeReady) return Promise.reject(new Error("нет связи"));
+      window.webkit.messageHandlers.magicBle.postMessage({ type: "cmd", cmd: text });
+      return Promise.resolve();
+    }
+    if (!btChar) return Promise.reject(new Error("нет связи"));
+    return btChar.writeValue(new TextEncoder().encode(text));
+  }
+
+  var bg = store.get("mw_bg");
+  var delaySec = parseInt(store.get("mw_delay") || "10", 10) || 10;
+  function paintDelay() {
+    document.querySelectorAll(".delayBtn").forEach(function (el) {
+      el.className = "btn delayBtn" + (parseInt(el.getAttribute("data-d"), 10) === delaySec ? " act" : "");
+    });
+  }
+  function showBg(url) { $("prev").style.backgroundImage = url ? "url(" + url + ")" : "none"; }
+
+  var RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+  var SUITS = ["\u2660\uFE0F","\u2665\uFE0F","\u2663\uFE0F","\u2666\uFE0F"];
+  var pin = "", busy = false, lockEl = $("lock");
+
+  function paint() { for (var i = 0; i < 6; i++) $("c" + i).className = "cell" + (pin.length > i ? " on" : ""); }
+  function shake() {
+    var el = $("lockInner"); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+    setTimeout(function () { el.classList.remove("shake"); }, 450);
+  }
+
+  function pressDigit(d) {
+    if (busy || !lockEl.classList.contains("entering") || pin.length >= 6) return;
+    pin += d; paint();
+    if (pin.length === 6) submitPin(pin);
+  }
+
+  function submitPin(v) {
+    var suit = parseInt(v[0], 10), rank = parseInt(v.slice(1, 3), 10);
+    if (!(suit >= 1 && suit <= 4) || !(rank >= 1 && rank <= 13)) { shake(); pin = ""; paint(); return; }
+    busy = true;
+    var label = RANKS[rank - 1] + " " + SUITS[suit - 1];
+    showFakeWifi(label);
+    sendCmd("C|" + delaySec + "|" + label).catch(function () {
+      returnToLock("нет связи с платой");
+    });
+  }
+
+  var fakeTimers = [];
+  var LOCK_SVG = $("tplLock").innerHTML.trim();
+  var WIFI_SVG = $("tplWifi").innerHTML.trim();
+
+  function buildNetRow(name) {
+    var row = document.createElement("div"); row.className = "net";
+    var nm = document.createElement("span"); nm.className = "net-name"; nm.textContent = name;
+    var ic = document.createElement("span"); ic.className = "net-ic";
+    ic.innerHTML = '<span class="net-lock">' + LOCK_SVG + '</span><span class="net-sig">' + WIFI_SVG + '</span><span class="net-info">i</span>';
+    row.appendChild(nm); row.appendChild(ic);
+    return { row: row, name: nm };
+  }
+
+  function clearFakeTimers() {
+    fakeTimers.forEach(function (t) { clearTimeout(t); }); fakeTimers = [];
+    $("wflash").classList.remove("flicker"); $("wflash").style.opacity = "0";
+    $("fwSpin").style.display = "inline-block";
+  }
+
+  function showFakeWifi(cardLabel) {
+    clearFakeTimers();
+    var fw = $("fakewifi"); fw.classList.add("show"); fw.scrollTop = 0;
+    $("fw-list").innerHTML = ""; $("knownList").innerHTML = ""; $("knownList").style.display = "none"; $("knownSec").style.display = "none";
+    lockEl.classList.remove("show"); setChrome(true);
+    sendCmd("S").catch(function () {});
+    fw._t = Date.now();
+    fw.onclick = function () { if (Date.now() - fw._t > 1800) exitToHome(); };
+    fakeTimers.push(setTimeout(function () { runFakeAnim(cardLabel); }, FOCUS_INTRO_DELAY_MS));
+  }
+
+  function runFakeAnim(cardLabel) {
+    var list = $("fw-list"), names = lastNeighbors.slice(0, 8), hasNames = names.length > 0;
+    var pool = hasNames ? names.concat(FALLBACK_NAMES) : FALLBACK_NAMES;
+    if (hasNames) {
+      $("knownSec").style.display = "flex"; $("knownList").style.display = "block";
+      $("knownList").appendChild(buildNetRow(names[0]).row);
+    }
+    var rows = [];
+    for (var i = 0; i < OTHER_TOTAL; i++) {
+      var r = buildNetRow(pool[i % pool.length]); r.row.style.display = "none";
+      list.appendChild(r.row); rows.push(r);
+    }
+    var wf = $("wflash"); wf.classList.remove("flicker"); void wf.offsetWidth; wf.classList.add("flicker");
+    rows.forEach(function (r, idx) {
+      fakeTimers.push(setTimeout(function () { r.row.style.display = "flex"; }, 150 + idx * 110));
+    });
+    var appearDone = 150 + OTHER_TOTAL * 110 + 250;
+    rows.forEach(function (r, idx) {
+      fakeTimers.push(setTimeout(function () { r.name.textContent = cardLabel; }, appearDone + 200 + idx * 90));
+    });
+    fakeTimers.push(setTimeout(function () {
+      wf.classList.remove("flicker"); wf.style.opacity = "0"; $("fwSpin").style.display = "none";
+    }, appearDone + 200 + OTHER_TOTAL * 90 + 400));
+  }
+
+  function returnToLock(msg) {
+    clearFakeTimers(); $("fakewifi").classList.remove("show"); $("fakewifi").onclick = null;
+    setChrome(false); lockEl.classList.add("show"); lockEl.classList.add("entering");
+    busy = false; pin = ""; paint(); if (msg) toast(msg, 2500);
+  }
+
+  function showLock() {
+    clearFakeTimers(); $("home").classList.remove("show"); $("fakewifi").classList.remove("show");
+    setChrome(false); lockEl.classList.add("entering"); lockEl.classList.add("show");
+    var bgNow = store.get("mw_bg"); $("bg").style.backgroundImage = bgNow ? "url(" + bgNow + ")" : "none";
+    busy = false; pin = ""; paint(); tick();
+  }
+
+  function exitToHome() {
+    clearFakeTimers(); $("fakewifi").classList.remove("show"); $("fakewifi").onclick = null;
+    setChrome(false); lockEl.classList.remove("show"); lockEl.classList.remove("entering");
+    $("home").classList.add("show"); busy = false; pin = ""; paint();
+  }
+
+  lockEl.addEventListener("click", function (e) { if (!e.target.closest("button")) lockEl.classList.add("entering"); });
+  $("pinPad").addEventListener("click", function (e) { var b = e.target.closest("button[data-d]"); if (b) pressDigit(b.getAttribute("data-d")); });
+  $("lockCancel").addEventListener("click", function (e) { e.stopPropagation(); exitToHome(); });
+
+  $("btnConnect").addEventListener("click", connectBoard);
+  $("btnStop").addEventListener("click", function () {
+    sendCmd("X").then(function () { toast("Шторм остановлен", 1800); }).catch(function () { toast("Нет связи с платой", 2200); });
+  });
+  $("btnLock").addEventListener("click", function () {
+    if (!isBleReady()) { toast("Сначала подключи плату", 2500); return; }
+    showLock();
+  });
+
+  document.querySelectorAll(".delayBtn").forEach(function (el) {
+    el.addEventListener("click", function () {
+      delaySec = parseInt(el.getAttribute("data-d"), 10);
+      store.set("mw_delay", String(delaySec)); paintDelay();
+    });
+  });
+
+  $("bgFile").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    var r = new FileReader();
+    r.onload = function (ev) {
+      var img = new Image();
+      img.onload = function () {
+        var sc = Math.min(1, 1170 / Math.max(img.width, img.height));
+        var c = document.createElement("canvas");
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        var data = c.toDataURL("image/jpeg", 0.82);
+        store.set("mw_bg", data); bg = data; showBg(data); toast("Фон сохранён", 1800);
+      };
+      img.src = ev.target.result;
+    };
+    r.readAsDataURL(file);
+  });
+
+  $("btnBgClear").addEventListener("click", function () { store.del("mw_bg"); bg = ""; showBg(""); toast("Фон убран", 1500); });
+
+  showBg(bg); paintDelay(); refreshBtHint();
+})();
+</script>
+</body>
+</html>
